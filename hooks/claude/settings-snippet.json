@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PYTHONPATH=/Users/yehey/projects/go-lint/src python3 -m go_lint hook --target claude",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

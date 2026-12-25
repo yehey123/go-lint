@@ -1,0 +1,22 @@
+version: "2"
+linters:
+  enable:
+    - errcheck
+    - errorlint
+    - govet
+    - staticcheck
+    - sqlclosecheck
+    - bodyclose
+    - contextcheck
+    - gosec
+    - gocognit
+    - ineffassign
+    - unparam
+    - revive
+  settings:
+    gocognit:
+      min-complexity: 15
+    errorlint:
+      errorf: true
+      asserts: true
+      comparison: true

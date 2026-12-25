@@ -1,0 +1,5 @@
+- id: go-lint
+  name: go-lint quality gate
+  entry: go-lint check
+  language: python
+  files: '\.(go|up\.sql)$'
