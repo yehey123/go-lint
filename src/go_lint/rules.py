@@ -24,6 +24,59 @@ def is_go_or_sql_file(path: Path) -> bool:
     return name.endswith(".go") or name.endswith(".up.sql") or name.endswith(".down.sql")
 
 
+def _check_go_line(
+    path: Path, idx: int, line: str, lines: list[str], is_test: bool
+) -> list[Finding]:
+    findings: list[Finding] = []
+    if _ERRORF_V_RE.search(line):
+        findings.append(
+            Finding(
+                rule="GO001",
+                severity=Severity.ERROR,
+                path=path,
+                line=idx,
+                col=1,
+                message="Wrap errors with `%w` in `fmt.Errorf`, not `%v`",
+            )
+        )
+    if _ERR_EQ_RE.search(line):
+        findings.append(
+            Finding(
+                rule="GO002",
+                severity=Severity.ERROR,
+                path=path,
+                line=idx,
+                col=1,
+                message="Compare sentinel errors with `errors.Is(err, ...)`, not `==`/`!=`",
+            )
+        )
+    if not is_test and _BG_GOROUTINE_RE.search(line):
+        window = "\n".join(lines[idx - 1 : idx + 6])
+        if "context.Background()" in window:
+            findings.append(
+                Finding(
+                    rule="GO006",
+                    severity=Severity.WARNING,
+                    path=path,
+                    line=idx,
+                    col=1,
+                    message="Goroutine uses `context.Background()`; pass lifetime-scoped `ctx`",
+                )
+            )
+    if not is_test and _HTTP_ERROR_RE.search(line):
+        findings.append(
+            Finding(
+                rule="GO007",
+                severity=Severity.WARNING,
+                path=path,
+                line=idx,
+                col=1,
+                message="Prefer centralized `httpx.Error(w, err)` over scattered `http.Error`",
+            )
+        )
+    return findings
+
+
 def _check_go_file(path: Path, source: str) -> list[Finding]:
     findings: list[Finding] = []
     posix = path.as_posix()
@@ -64,52 +117,7 @@ def _check_go_file(path: Path, source: str) -> list[Finding]:
         )
 
     for idx, line in enumerate(lines, start=1):
-        if _ERRORF_V_RE.search(line):
-            findings.append(
-                Finding(
-                    rule="GO001",
-                    severity=Severity.ERROR,
-                    path=path,
-                    line=idx,
-                    col=1,
-                    message="Wrap errors with `%w` in `fmt.Errorf`, not `%v`",
-                )
-            )
-        if _ERR_EQ_RE.search(line):
-            findings.append(
-                Finding(
-                    rule="GO002",
-                    severity=Severity.ERROR,
-                    path=path,
-                    line=idx,
-                    col=1,
-                    message="Compare sentinel errors with `errors.Is(err, ...)`, not `==`/`!=`",
-                )
-            )
-        if not is_test and _BG_GOROUTINE_RE.search(line):
-            window = "\n".join(lines[idx - 1 : idx + 6])
-            if "context.Background()" in window:
-                findings.append(
-                    Finding(
-                        rule="GO006",
-                        severity=Severity.WARNING,
-                        path=path,
-                        line=idx,
-                        col=1,
-                        message="Goroutine uses `context.Background()`; pass lifetime-scoped `ctx`",
-                    )
-                )
-        if not is_test and _HTTP_ERROR_RE.search(line):
-            findings.append(
-                Finding(
-                    rule="GO007",
-                    severity=Severity.WARNING,
-                    path=path,
-                    line=idx,
-                    col=1,
-                    message="Prefer centralized `httpx.Error(w, err)` over scattered `http.Error`",
-                )
-            )
+        findings.extend(_check_go_line(path, idx, line, lines, is_test))
     return findings
 
 
