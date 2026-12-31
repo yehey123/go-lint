@@ -23,19 +23,19 @@ jobs:
   go-gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
         with:
           go-version: ${{ inputs.go-version }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@82c7e631bb3cdc910f68e0081d67478d79c6982d
         with:
           python-version: "3.12"
       - name: go vet
         run: go vet ./...
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v6
+        uses: golangci/golangci-lint-action@55c2c1448f86e01eaae002a5a3a9624417608d84
         with:
           version: latest
       - name: govulncheck
@@ -51,4 +51,4 @@ jobs:
             ARGS="$ARGS --diff origin/${{ github.base_ref }}"
           fi
           if [ "${{ inputs.strict }}" = "true" ]; then ARGS="$ARGS --strict"; fi
-          go-lint $ARGS
+          go-lint "$ARGS"

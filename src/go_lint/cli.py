@@ -20,20 +20,25 @@ from go_lint.rules import check_file, is_go_or_sql_file
 _EXCLUDE = frozenset({".git", ".claude", "vendor", "node_modules", ".venv", "dist", "build"})
 
 
+def _collect_from_target(target: Path, found: set[Path]) -> None:
+    resolved = target.resolve()
+    if not resolved.exists():
+        return
+    if resolved.is_file():
+        if is_go_or_sql_file(resolved):
+            found.add(resolved)
+        return
+    if resolved.is_dir():
+        for p in resolved.rglob("*"):
+            if p.is_file() and not (set(p.parts) & _EXCLUDE) and is_go_or_sql_file(p):
+                found.add(p.resolve())
+
+
 def collect_files(targets: list[Path]) -> list[Path]:
     """Collect Go and migration SQL files under *targets*."""
     found: set[Path] = set()
     for t in targets:
-        resolved = t.resolve()
-        if not resolved.exists():
-            continue
-        if resolved.is_file():
-            if is_go_or_sql_file(resolved):
-                found.add(resolved)
-        elif resolved.is_dir():
-            for p in resolved.rglob("*"):
-                if p.is_file() and not (set(p.parts) & _EXCLUDE) and is_go_or_sql_file(p):
-                    found.add(p.resolve())
+        _collect_from_target(t, found)
     return sorted(found)
 
 
