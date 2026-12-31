@@ -13,7 +13,7 @@ from go_lint.core import (
     filter_by_diff,
     format_github,
     format_text,
-    run_hook_io,
+    hook_result,
 )
 from go_lint.rules import check_file, is_go_or_sql_file
 
@@ -92,12 +92,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.cmd == "check":
         return _run_check(args)
-    return run_hook_io(
+    result = hook_result(
+        sys.stdin.read(),
         check_file,
         target=args.target,
         strict=args.strict,
         matcher=is_go_or_sql_file,
     )
+    if result.stdout:
+        print(result.stdout)
+    if result.stderr:
+        print(result.stderr, file=sys.stderr)
+    return result.exit_code
 
 
 if __name__ == "__main__":
